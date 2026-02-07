@@ -1,0 +1,257 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #000000;
+    padding: 0;
+    display: flex;
+    min-height: 100vh;
+}
+
+/* 左侧功能区域 */
+.sidebar {
+    width: 240px;
+    min-width: 240px;
+    background-color: #1a1a1a;
+    border-right: 1px solid #333;
+    padding: 16px 0;
+    flex-shrink: 0;
+}
+
+.sidebar-title {
+    color: #999;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0 16px 12px;
+    border-bottom: 1px solid #333;
+    margin-bottom: 12px;
+}
+
+.sidebar-section {
+    margin-bottom: 8px;
+}
+
+.sidebar-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    color: #e0e0e0;
+    font-size: 14px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.sidebar-section-header:hover {
+    background-color: #252525;
+}
+
+.sidebar-toggle {
+    font-size: 10px;
+    color: #888;
+    transition: transform 0.2s;
+}
+
+.sidebar-section-body.collapsed .sidebar-toggle {
+    transform: rotate(-90deg);
+}
+
+.sidebar-section-body {
+    overflow: hidden;
+}
+
+.sidebar-section-body.collapsed .strategy-list,
+.sidebar-section-body.collapsed .screen-result {
+    display: none;
+}
+
+.strategy-list {
+    list-style: none;
+    padding: 4px 0;
+}
+
+.strategy-item {
+    padding: 10px 16px 10px 28px;
+    color: #b0b0b0;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.strategy-item:hover {
+    background-color: #252525;
+    color: #4a90e2;
+}
+
+.screen-result {
+    padding: 8px 16px 16px;
+    border-top: 1px solid #2a2a2a;
+    margin-top: 8px;
+}
+
+.screen-result-header {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 8px;
+}
+
+.screen-result-loading {
+    font-size: 13px;
+    color: #888;
+    padding: 8px 0;
+}
+
+.stock-code-list {
+    list-style: none;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.stock-code-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.stock-code-list::-webkit-scrollbar-thumb {
+    background: #444;
+    border-radius: 3px;
+}
+
+.stock-code-item {
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #b0b0b0;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.stock-code-item:hover {
+    background-color: #252525;
+    color: #4a90e2;
+}
+
+.main-wrap {
+    flex: 1;
+    overflow: auto;
+    padding: 20px;
+}
+
+.container {
+    max-width: 90%;
+    margin: 0 auto;
+    background-color: #000000;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.1);
+}
+
+.header {
+    margin-bottom: 20px;
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 20px;
+    font-size: 24px;
+}
+
+.stock-selector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.stock-selector label {
+    font-weight: 500;
+    color: #ffffff;
+}
+
+.stock-selector input {
+    padding: 8px 12px;
+    border: 1px solid #555;
+    border-radius: 4px;
+    font-size: 14px;
+    width: 200px;
+    background-color: #1a1a1a;
+    color: #ffffff;
+}
+
+.stock-selector input:focus {
+    outline: none;
+    border-color: #4a90e2;
+    box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.1);
+}
+
+.stock-selector button {
+    padding: 8px 20px;
+    background-color: #4a90e2;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.stock-selector button:hover {
+    background-color: #357abd;
+}
+
+.stock-selector button:active {
+    background-color: #2a5f8f;
+}
+
+.stock-selector button.refresh-btn {
+    background-color: #27ae60;
+}
+
+.stock-selector button.refresh-btn:hover {
+    background-color: #229954;
+}
+
+.stock-selector button.refresh-btn:active {
+    background-color: #1e8449;
+}
+
+.stock-selector button:disabled {
+    background-color: #95a5a6;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.status-msg {
+    font-size: 14px;
+    color: #cccccc;
+    min-height: 20px;
+}
+
+.status-msg.error {
+    color: #e74c3c;
+}
+
+.status-msg.success {
+    color: #27ae60;
+}
+
+.chart {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+#klineChart {
+    height: 600px;
+}
+
+#volumeChart {
+    height: 200px;
+}
+
+#kdjChart {
+    height: 200px;
+}

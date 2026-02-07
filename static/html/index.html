@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>股票 K 线 + 成交量可视化</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-title">功能</div>
+        <div class="sidebar-section">
+            <div class="sidebar-section-header" id="strategySectionHeader">
+                <span>策略选股</span>
+                <span class="sidebar-toggle" id="strategyToggle">▼</span>
+            </div>
+            <div class="sidebar-section-body" id="strategySectionBody">
+                <ul class="strategy-list" id="strategyList">
+                    <li class="strategy-item" data-strategy="b1">b1-标准缩量回调</li>
+                </ul>
+                <div class="screen-result" id="screenResult">
+                    <div class="screen-result-header">选股结果</div>
+                    <div class="screen-result-loading" id="screenResultLoading" style="display: none;">筛选中...</div>
+                    <ul class="stock-code-list" id="stockCodeList"></ul>
+                </div>
+            </div>
+        </div>
+    </aside>
+    <div class="main-wrap">
+        <div class="container">
+            <div class="header">
+                <h1>股票 K 线 + 成交量可视化</h1>
+                <div class="stock-selector">
+                    <label for="stockCode">股票代码：</label>
+                    <input type="text" id="stockCode" placeholder="请输入股票代码（如：000001）" value="000001">
+                    <button id="loadBtn">加载</button>
+                    <button id="refreshBtn" class="refresh-btn">刷新价格数据</button>
+                    <span id="statusMsg" class="status-msg"></span>
+                </div>
+            </div>
+            <div id="klineChart" class="chart"></div>
+            <div id="volumeChart" class="chart"></div>
+            <div id="kdjChart" class="chart"></div>
+        </div>
+    </div>
+    <script src="/static/js/echarts.min.js"></script>
+    <script src="/static/js/chart.js"></script>
+</body>
+</html>
