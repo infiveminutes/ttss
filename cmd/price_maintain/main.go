@@ -33,6 +33,8 @@ type priceRow struct {
 	volume int64
 }
 
+// loadMainCodes 读取股票代码列表
+// 支持两种格式：1）仅股票代码；2）代码\t股票简称（取第一列作为代码）
 func loadMainCodes(path string) ([]string, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -46,12 +48,16 @@ func loadMainCodes(path string) ([]string, error) {
 		if line == "" {
 			continue
 		}
-		// 保证 6 位代码（去掉可能的前缀 sh/sz）
-		if len(line) == 8 && (strings.HasPrefix(line, "sh") || strings.HasPrefix(line, "sz")) {
-			line = line[2:]
+		first := strings.Fields(line)
+		if len(first) == 0 {
+			continue
 		}
-		if len(line) == 6 {
-			codes = append(codes, line)
+		code := strings.TrimSpace(first[0])
+		if len(code) == 8 && (strings.HasPrefix(code, "sh") || strings.HasPrefix(code, "sz")) {
+			code = code[2:]
+		}
+		if len(code) == 6 {
+			codes = append(codes, code)
 		}
 	}
 	return codes, sc.Err()

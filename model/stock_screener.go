@@ -394,8 +394,33 @@ func CheckBuyPointConditions(data []StockData, idx int, ma60 []float64, kdjJ []f
 
 // ==================== 主分析函数 ====================
 
-// AnalyzeStock 分析股票，识别三阶段模式和买点
-func AnalyzeStock(code string, data []StockData) StockAnalysis {
+// ScreenerOptions 选股可选参数
+type ScreenerOptions struct {
+	SearchWindow       int // 扫描窗口（交易日天数），默认 60
+	BuyPointWithinDays int // 只保留最近 N 天内的买点，默认 3
+}
+
+// defaultScreenerOptions 返回默认选股参数
+func defaultScreenerOptions() ScreenerOptions {
+	return ScreenerOptions{
+		SearchWindow:       60,
+		BuyPointWithinDays: 3,
+	}
+}
+
+// AnalyzeStock 分析股票，识别三阶段模式和买点。opts 传 nil 时使用默认参数
+func AnalyzeStock(code string, data []StockData, opts *ScreenerOptions) StockAnalysis {
+	if opts == nil {
+		def := defaultScreenerOptions()
+		opts = &def
+	}
+	if opts.SearchWindow <= 0 {
+		opts.SearchWindow = defaultScreenerOptions().SearchWindow
+	}
+	if opts.BuyPointWithinDays <= 0 {
+		opts.BuyPointWithinDays = defaultScreenerOptions().BuyPointWithinDays
+	}
+
 	analysis := StockAnalysis{
 		Code:            code,
 		HasPattern:      false,
@@ -422,9 +447,8 @@ func AnalyzeStock(code string, data []StockData) StockAnalysis {
 	_, _, j := CalculateKDJ(highs, lows, closes, KDJPeriod, KDJSmooth1, KDJSmooth2)
 
 	// 按时间从前往后查找三阶段模式：在窗口内先找启动，再找洗盘，再找买点
-	// 搜索窗口：从足够早的日期到最近一天
-	searchWindow := 60
 	lastIdx := len(data) - 1
+	searchWindow := opts.SearchWindow
 	windowStartIdx := lastIdx - searchWindow
 	if windowStartIdx < MainCostLinePeriod {
 		windowStartIdx = MainCostLinePeriod
@@ -519,5 +543,30 @@ func AnalyzeStock(code string, data []StockData) StockAnalysis {
 	}
 
 	analysis.Phases = phases
+
+	// 只保留最近 BuyPointWithinDays 天内的买点
+	cutoffIdx := lastIdx - opts.BuyPointWithinDays + 1
+	if cutoffIdx < 0 {
+		cutoffIdx = 0
+	}
+	filtered := analysis.BuyPointSignals[:0]
+	for _, s := range analysis.BuyPointSignals {
+		if s.Index >= cutoffIdx {
+			filtered = append(filtered, s)
+		}
+	}
+	analysis.BuyPointSignals = filtered
+	// 没有有效买点的不进入列表：仅当过滤后至少有一个 IsValid 的买点才保留
+	hasValid := false
+	for _, s := range analysis.BuyPointSignals {
+		if s.IsValid {
+			hasValid = true
+			break
+		}
+	}
+	if !hasValid {
+		analysis.HasPattern = false
+	}
+
 	return analysis
 }

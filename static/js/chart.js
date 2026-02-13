@@ -6,6 +6,14 @@ let stockData = [];
 let currentStockCode = '000001';
 /** 选股结果缓存：code -> { buy_point_signals, ... }，用于点击代码时在 K 线图标注买点 */
 let screenerResultsByCode = {};
+/** 股票简称：code -> name，来自 /api/stocks 的 names 字段 */
+let stockNames = {};
+
+function getStockLabel(code) {
+    if (!code) return '';
+    var name = stockNames[code];
+    return name ? code + ' ' + name : code;
+}
 
 // 初始化图表
 // chartOptions 可选：{ buyPointSignals: [{ date, index, price, is_valid }, ...] }，来自策略选股时传入；点「加载」不传则无买点标记
@@ -41,7 +49,7 @@ async function initCharts(stockCode, chartOptions) {
             return;
         }
         
-        statusMsg.textContent = `成功加载 ${stockCode}，共 ${stockData.length} 条数据`;
+        statusMsg.textContent = '成功加载 ' + getStockLabel(stockCode) + '，共 ' + stockData.length + ' 条数据';
         statusMsg.className = 'status-msg success';
     } catch (error) {
         statusMsg.textContent = `错误：${error.message}`;
@@ -166,7 +174,7 @@ async function initCharts(stockCode, chartOptions) {
     const klineOption = {
         backgroundColor: '#000000',
         title: {
-            text: `${stockCode} K 线图`,
+            text: getStockLabel(stockCode) + ' K 线图',
             left: 'center',
             textStyle: { fontSize: 16, color: '#ffffff' }
         },
@@ -340,7 +348,7 @@ async function initCharts(stockCode, chartOptions) {
     const volumeOption = {
         backgroundColor: '#000000',
         title: {
-            text: `${stockCode} 成交量`,
+            text: getStockLabel(stockCode) + ' 成交量',
             left: 'center',
             textStyle: { fontSize: 16, color: '#ffffff' }
         },
@@ -464,7 +472,7 @@ async function initCharts(stockCode, chartOptions) {
     const kdjOption = {
         backgroundColor: '#000000',
         title: {
-            text: `${stockCode} KDJ指标`,
+            text: getStockLabel(stockCode) + ' KDJ指标',
             left: 'center',
             textStyle: { fontSize: 16, color: '#ffffff' }
         },
@@ -1049,6 +1057,8 @@ function setupStrategyScreener() {
     const stockCodeList = document.getElementById('stockCodeList');
     const screenResultLoading = document.getElementById('screenResultLoading');
     const stockCodeInput = document.getElementById('stockCode');
+    const screenerWindowInput = document.getElementById('screenerWindow');
+    const buyPointDaysInput = document.getElementById('buyPointDays');
 
     if (!sectionHeader || !sectionBody) return;
 
@@ -1057,9 +1067,28 @@ function setupStrategyScreener() {
         sectionBody.classList.toggle('collapsed');
     });
 
-    // 策略与 API 对应（当前仅 b1 使用全量选股接口）
+    // 读取设置：扫描窗口（默认60）、买点时间（默认3）
+    function getScreenerParams() {
+        var windowDays = 60;
+        var buyPointDays = 3;
+        if (screenerWindowInput && screenerWindowInput.value !== '') {
+            var w = parseInt(screenerWindowInput.value, 10);
+            if (!isNaN(w) && w > 0) windowDays = w;
+        }
+        if (buyPointDaysInput && buyPointDaysInput.value !== '') {
+            var b = parseInt(buyPointDaysInput.value, 10);
+            if (!isNaN(b) && b > 0) buyPointDays = b;
+        }
+        return { window: windowDays, buy_point_days: buyPointDays };
+    }
+
+    // 策略与 API 对应（当前仅 b1 使用全量选股接口，带设置参数）
     const strategyApi = {
-        b1: function() { return fetch('/api/screen').then(r => r.json()); }
+        b1: function() {
+            var p = getScreenerParams();
+            var q = '?window=' + encodeURIComponent(p.window) + '&buy_point_days=' + encodeURIComponent(p.buy_point_days);
+            return fetch('/api/screen' + q).then(function(r) { return r.json(); });
+        }
     };
 
     // 点击策略项：执行选股并展示股票代码列表
@@ -1085,7 +1114,7 @@ function setupStrategyScreener() {
                 const code = r.code;
                 const li = document.createElement('li');
                 li.className = 'stock-code-item';
-                li.textContent = code;
+                li.textContent = getStockLabel(code);
                 li.setAttribute('data-code', code);
                 stockCodeList.appendChild(li);
             });
@@ -1109,10 +1138,18 @@ function setupStrategyScreener() {
     });
 }
 
-// 页面加载完成后初始化
-document.addEventListener('DOMContentLoaded', function() {
+// 页面加载完成后初始化：先拉取股票简称再初始化图表
+document.addEventListener('DOMContentLoaded', async function() {
     setupStockSelector();
     setupStrategyScreener();
-    // 默认加载 000001
+    try {
+        var res = await fetch('/api/stocks');
+        var data = await res.json();
+        if (data.names && typeof data.names === 'object') {
+            stockNames = data.names;
+        }
+    } catch (e) {
+        console.warn('获取股票简称失败', e);
+    }
     initCharts('000001');
 });

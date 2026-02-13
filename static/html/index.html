@@ -15,6 +15,16 @@
                 <span class="sidebar-toggle" id="strategyToggle">▼</span>
             </div>
             <div class="sidebar-section-body" id="strategySectionBody">
+                <div class="screener-settings">
+                    <div class="setting-row">
+                        <label for="screenerWindow">扫描窗口（天）</label>
+                        <input type="number" id="screenerWindow" min="20" max="250" value="60" title="在最近 N 个交易日内查找启动/洗盘/买点">
+                    </div>
+                    <div class="setting-row">
+                        <label for="buyPointDays">买点时间（天）</label>
+                        <input type="number" id="buyPointDays" min="1" max="30" value="3" title="只返回最近 N 天内的买点">
+                    </div>
+                </div>
                 <ul class="strategy-list" id="strategyList">
                     <li class="strategy-item" data-strategy="b1">b1-标准缩量回调</li>
                 </ul>

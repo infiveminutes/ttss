@@ -214,7 +214,7 @@ func stockDataHandler(w http.ResponseWriter, r *http.Request) {
 	w.Write(jsonData)
 }
 
-// stockListHandler 处理 /api/stocks 接口，返回所有可用的股票代码列表
+// stockListHandler 处理 /api/stocks 接口，返回可用的股票代码列表及代码->简称映射
 func stockListHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
@@ -236,9 +236,15 @@ func stockListHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 返回股票代码列表
+	// 从 main_code.txt 读取代码->简称，供前端展示
+	names, _ := loadStockNames(mainCodePath)
+	if names == nil {
+		names = make(map[string]string)
+	}
+
 	response := map[string]interface{}{
 		"codes": codes,
+		"names": names,
 		"count": len(codes),
 	}
 
@@ -268,6 +274,7 @@ const (
 )
 
 // loadMainCodes 读取股票代码列表
+// 支持两种格式：1）仅股票代码；2）代码\t股票简称（取第一列作为代码）
 func loadMainCodes(path string) ([]string, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -281,14 +288,49 @@ func loadMainCodes(path string) ([]string, error) {
 		if line == "" {
 			continue
 		}
-		if len(line) == 8 && (strings.HasPrefix(line, "sh") || strings.HasPrefix(line, "sz")) {
-			line = line[2:]
+		// 支持「代码\t简称」：取第一个字段
+		first := strings.Fields(line)
+		if len(first) == 0 {
+			continue
 		}
-		if len(line) == 6 {
-			codes = append(codes, line)
+		code := strings.TrimSpace(first[0])
+		if len(code) == 8 && (strings.HasPrefix(code, "sh") || strings.HasPrefix(code, "sz")) {
+			code = code[2:]
+		}
+		if len(code) == 6 {
+			codes = append(codes, code)
 		}
 	}
 	return codes, sc.Err()
+}
+
+// loadStockNames 读取 main_code.txt，返回 代码 -> 股票简称 映射（仅包含「代码\t简称」格式的行）
+func loadStockNames(path string) (map[string]string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	names := make(map[string]string)
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" {
+			continue
+		}
+		parts := strings.SplitN(line, "\t", 2)
+		code := strings.TrimSpace(parts[0])
+		if len(code) == 8 && (strings.HasPrefix(code, "sh") || strings.HasPrefix(code, "sz")) {
+			code = code[2:]
+		}
+		if len(code) != 6 {
+			continue
+		}
+		if len(parts) == 2 {
+			names[code] = strings.TrimSpace(parts[1])
+		}
+	}
+	return names, sc.Err()
 }
 
 // readPriceFile 读取本地已有数据
@@ -496,13 +538,34 @@ func refreshHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // ==================== 选股功能 ====================
+// parseScreenerOptions 从请求中解析选股参数，未传或非法时使用默认值
+func parseScreenerOptions(r *http.Request) *model.ScreenerOptions {
+	opts := &model.ScreenerOptions{
+		SearchWindow:       60,
+		BuyPointWithinDays: 3,
+	}
+	if v := r.URL.Query().Get("window"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			opts.SearchWindow = n
+		}
+	}
+	if v := r.URL.Query().Get("buy_point_days"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			opts.BuyPointWithinDays = n
+		}
+	}
+	return opts
+}
+
 // screenHandler 处理选股请求
 // GET /api/screen?code=000001 或 GET /api/screen (扫描所有股票)
+// 可选参数：window=60（扫描窗口天数）, buy_point_days=3（只返回最近 N 天内的买点）
 func screenHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 
 	code := r.URL.Query().Get("code")
+	opts := parseScreenerOptions(r)
 
 	var results []model.StockAnalysis
 
@@ -537,7 +600,7 @@ func screenHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		analysis := model.AnalyzeStock(code, modelData)
+		analysis := model.AnalyzeStock(code, modelData, opts)
 		results = append(results, analysis)
 	} else {
 		// 扫描所有股票
@@ -573,7 +636,7 @@ func screenHandler(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 
-				analysis := model.AnalyzeStock(stockCode, modelData)
+				analysis := model.AnalyzeStock(stockCode, modelData, opts)
 				if analysis.HasPattern {
 					results = append(results, analysis)
 				}

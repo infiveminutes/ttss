@@ -11,6 +11,7 @@ import (
 	"github.com/injoyai/tdx"
 )
 
+// getAllCode 读取 main_code.txt，支持「仅代码」或「代码\t股票简称」格式，返回 6 位代码列表
 func getAllCode(ctx context.Context) ([]string, error) {
 	var allCode []string
 	data, err := os.ReadFile("data/code/main_code.txt")
@@ -22,7 +23,17 @@ func getAllCode(ctx context.Context) ([]string, error) {
 		if line == "" {
 			continue
 		}
-		allCode = append(allCode, line)
+		parts := strings.Fields(line)
+		if len(parts) == 0 {
+			continue
+		}
+		code := strings.TrimSpace(parts[0])
+		if len(code) == 8 && (strings.HasPrefix(code, "sh") || strings.HasPrefix(code, "sz")) {
+			code = code[2:]
+		}
+		if len(code) == 6 {
+			allCode = append(allCode, code)
+		}
 	}
 	return allCode, nil
 }
